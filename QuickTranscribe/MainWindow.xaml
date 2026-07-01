@@ -1,0 +1,577 @@
+<Window x:Class="QuickTranscribe.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:QuickTranscribe"
+        mc:Ignorable="d"
+        Title="Quick Transcribe" 
+        Icon="mic.ico"
+        Height="220" Width="280"
+        WindowStyle="None" 
+        AllowsTransparency="True" 
+        Background="Transparent"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        KeyDown="Window_KeyDown">
+    
+    <Window.Resources>
+        <!-- Vercel Flat Button Style -->
+        <Style x:Key="VercelButton" TargetType="Button">
+            <Setter Property="Background" Value="#111111"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#222222"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#222222"/>
+                                <Setter Property="BorderBrush" Value="#444444"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#333333"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="VercelPrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="Foreground" Value="#000000"/>
+            <Setter Property="BorderBrush" Value="#FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#E6E6E6"/>
+                                <Setter Property="BorderBrush" Value="#E6E6E6"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#CCCCCC"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- IconButton Style (No Border by default) -->
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#888888"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#1A1A1A"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#2A2A2A"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RecordActionCircleButton" TargetType="Button">
+            <Setter Property="Background" Value="#0A0A0A"/>
+            <Setter Property="BorderBrush" Value="#222222"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="50"/>
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}" 
+                                CornerRadius="25">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#1A1A1A"/>
+                                <Setter Property="BorderBrush" Value="#555555"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#252525"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Custom textbox style with Placeholder (using Tag property) -->
+        <Style x:Key="VercelTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="#050505"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#222222"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="CaretBrush" Value="#FFFFFF"/>
+            <Setter Property="SelectionBrush" Value="#333333"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="border" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                            <Grid>
+                                <TextBlock x:Name="placeholder" Text="{TemplateBinding Tag}" 
+                                           Foreground="#444444" Margin="8,8,0,0" IsHitTestVisible="False" Visibility="Collapsed"
+                                           FontStyle="Italic" FontSize="{TemplateBinding FontSize}"/>
+                                <ScrollViewer x:Name="PART_ContentHost" Focusable="false" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Auto"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter Property="Visibility" Value="Visible" TargetName="placeholder"/>
+                            </Trigger>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" TargetName="placeholder"/>
+                                <Setter Property="BorderBrush" Value="#888888" TargetName="border"/>
+                                <Setter Property="Background" Value="#0A0A0A"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="BorderBrush" Value="#444444" TargetName="border"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ScrollBar Thumb Template -->
+        <Style x:Key="ScrollBarThumbStyle" TargetType="{x:Type Thumb}">
+            <Setter Property="OverridesDefaultStyle" Value="true"/>
+            <Setter Property="IsTabStop" Value="false"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border x:Name="rectangle" CornerRadius="3" Background="#333333" SnapsToDevicePixels="True"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="true">
+                                <Setter TargetName="rectangle" Property="Background" Value="#555555"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="true">
+                                <Setter TargetName="rectangle" Property="Background" Value="#777777"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Vertical ScrollBar Template -->
+        <ControlTemplate x:Key="VerticalScrollBarTemplate" TargetType="{x:Type ScrollBar}">
+            <Grid x:Name="Bg" Background="Transparent" SnapsToDevicePixels="true">
+                <Border CornerRadius="3" Background="#111111" Opacity="0.5"/>
+                <Track x:Name="PART_Track" IsDirectionReversed="true" IsEnabled="{TemplateBinding IsEnabled}">
+                    <Track.DecreaseRepeatButton>
+                        <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Focusable="false" Opacity="0">
+                            <RepeatButton.Template>
+                                <ControlTemplate TargetType="RepeatButton">
+                                    <Border Background="Transparent"/>
+                                </ControlTemplate>
+                            </RepeatButton.Template>
+                        </RepeatButton>
+                    </Track.DecreaseRepeatButton>
+                    <Track.IncreaseRepeatButton>
+                        <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Focusable="false" Opacity="0">
+                            <RepeatButton.Template>
+                                <ControlTemplate TargetType="RepeatButton">
+                                    <Border Background="Transparent"/>
+                                </ControlTemplate>
+                            </RepeatButton.Template>
+                        </RepeatButton>
+                    </Track.IncreaseRepeatButton>
+                    <Track.Thumb>
+                        <Thumb Style="{StaticResource ScrollBarThumbStyle}"/>
+                    </Track.Thumb>
+                </Track>
+            </Grid>
+        </ControlTemplate>
+
+        <!-- Horizontal ScrollBar Template -->
+        <ControlTemplate x:Key="HorizontalScrollBarTemplate" TargetType="{x:Type ScrollBar}">
+            <Grid x:Name="Bg" Background="Transparent" SnapsToDevicePixels="true">
+                <Border CornerRadius="3" Background="#111111" Opacity="0.5"/>
+                <Track x:Name="PART_Track" IsDirectionReversed="false" IsEnabled="{TemplateBinding IsEnabled}">
+                    <Track.DecreaseRepeatButton>
+                        <RepeatButton Command="{x:Static ScrollBar.PageLeftCommand}" Focusable="false" Opacity="0">
+                            <RepeatButton.Template>
+                                <ControlTemplate TargetType="RepeatButton">
+                                    <Border Background="Transparent"/>
+                                </ControlTemplate>
+                            </RepeatButton.Template>
+                        </RepeatButton>
+                    </Track.DecreaseRepeatButton>
+                    <Track.IncreaseRepeatButton>
+                        <RepeatButton Command="{x:Static ScrollBar.PageRightCommand}" Focusable="false" Opacity="0">
+                            <RepeatButton.Template>
+                                <ControlTemplate TargetType="RepeatButton">
+                                    <Border Background="Transparent"/>
+                                </ControlTemplate>
+                            </RepeatButton.Template>
+                        </RepeatButton>
+                    </Track.IncreaseRepeatButton>
+                    <Track.Thumb>
+                        <Thumb Style="{StaticResource ScrollBarThumbStyle}"/>
+                    </Track.Thumb>
+                </Track>
+            </Grid>
+        </ControlTemplate>
+
+        <!-- Main ScrollBar Style -->
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Stylus.IsPressAndHoldEnabled" Value="false"/>
+            <Setter Property="Stylus.IsFlicksEnabled" Value="false"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template" Value="{StaticResource VerticalScrollBarTemplate}"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Width" Value="6"/>
+            <Setter Property="MinWidth" Value="6"/>
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Template" Value="{StaticResource HorizontalScrollBarTemplate}"/>
+                    <Setter Property="Width" Value="Auto"/>
+                    <Setter Property="MinWidth" Value="0"/>
+                    <Setter Property="Height" Value="6"/>
+                    <Setter Property="MinHeight" Value="6"/>
+                    <Setter Property="Margin" Value="0,2"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="#000000" BorderBrush="#222222" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Custom Title Bar -->
+            <Grid Grid.Row="0" Background="#0A0A0A" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <TextBlock Text="QUICK TRANSCRIBE" FontSize="10" FontWeight="Bold" Foreground="#888888" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <!-- Settings Button -->
+                    <Button x:Name="SettingsButton" Style="{StaticResource IconButton}" Click="SettingsButton_Click" ToolTip="API Settings">
+                        <Path Data="M19.14,12.94c.04-.3.06-.61.06-.94c0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24,0-.43.17-.47.41l-.36,2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47,0-.59.22L2.74,8.87c-.12.21-.08.47.12.61l2.03,1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03,1.58c-.18.14-.23.41-.12.61l1.92,3.32c.12.22.37.29.59.22l2.39-.96c.5.38,1.03.7,1.62.94l.36,2.54c.05.24.24.41.48.41h3.84c.24,0,.44-.17.47-.41l.36-2.54c.59-.24,1.13-.56,1.62-.94l2.39.96c.22.08.47,0,.59-.22l1.92-3.32c.12-.22.07-.47-.12-.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Stretch="Uniform" Width="14" Height="14"/>
+                    </Button>
+                    <!-- Minimize Button -->
+                    <Button Style="{StaticResource IconButton}" Click="MinimizeButton_Click" ToolTip="Minimize">
+                        <Path Data="M19,13H5v-2h14V13z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Stretch="Uniform" Width="12" Height="12"/>
+                    </Button>
+                    <!-- Close Button -->
+                    <Button Style="{StaticResource IconButton}" Click="CloseButton_Click" ToolTip="Close to Tray">
+                        <Path Data="M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z" 
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Stretch="Uniform" Width="12" Height="12"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Main Content Area -->
+            <Grid Grid.Row="1" Background="#000000">
+                
+                <!-- Screen 1: Recording Panel -->
+                <Grid x:Name="RecordingPanel" Visibility="Visible" Margin="20">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Timer/Stopwatch -->
+                    <TextBlock x:Name="TimerTextBlock" Grid.Row="0" Text="00:00.0" FontSize="36" FontWeight="Light" Foreground="#FFFFFF" HorizontalAlignment="Center" FontFamily="Consolas"/>
+
+                    <!-- Visualizer Sound Wave Bars -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Height="60">
+                        <Rectangle x:Name="Bar0" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar1" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar2" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar3" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar4" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar5" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar6" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar7" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar8" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar9" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar10" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar11" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar12" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar13" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar14" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                        <Rectangle x:Name="Bar15" Width="4" Height="4" Fill="#FFFFFF" Margin="2,0" RadiusX="2" RadiusY="2" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Control Buttons -->
+                    <Grid Grid.Row="2" Height="60">
+                        <!-- Start Recording Button -->
+                        <Button x:Name="StartRecordingButton" Style="{StaticResource RecordActionCircleButton}" Click="StartRecordingButton_Click" ToolTip="Start Recording (Enter)" Width="50" Height="50">
+                            <Viewbox Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M12,19 v3" Stroke="#FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    <Path Data="M19,10 v2 a7,7 0 0 1 -14,0 v-2" Stroke="#FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    <Rectangle Canvas.Left="9" Canvas.Top="2" Width="6" Height="13" RadiusX="3" RadiusY="3" Stroke="#FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <!-- Recording Controls (Cancel & Done) -->
+                        <StackPanel x:Name="RecordingControlsPanel" Orientation="Horizontal" HorizontalAlignment="Center" Visibility="Collapsed">
+                            <!-- Cancel Button (X) -->
+                            <Button Style="{StaticResource RecordActionCircleButton}" Click="CancelRecordingButton_Click" ToolTip="Cancel (Esc)" Margin="0,0,12,0">
+                                <Path Data="M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z" 
+                                      Fill="#FF4444" Stretch="Uniform" Width="16" Height="16"/>
+                            </Button>
+                            
+                            <!-- Done Button (Checkmark) -->
+                            <Button Style="{StaticResource RecordActionCircleButton}" Click="FinishRecordingButton_Click" ToolTip="Transcribe (Enter)" Margin="12,0,0,0">
+                                <Path Data="M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41-1.41z" 
+                                      Fill="#00E676" Stretch="Uniform" Width="18" Height="18"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- Screen 2: Transcription Panel -->
+                <Grid x:Name="TranscriptionPanel" Visibility="Collapsed" Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Large Text Box -->
+                    <TextBox x:Name="TranscriptTextBox" Grid.Row="0" Style="{StaticResource VercelTextBox}" 
+                             TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" 
+                             PreviewKeyDown="TranscriptTextBox_PreviewKeyDown"
+                             Tag="Transcribed text will appear here..."/>
+
+                    <!-- Bottom Action / Status Bar -->
+                    <Grid Grid.Row="1" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Microphone Append button -->
+                        <Button x:Name="AppendMicButton" Grid.Column="0" Style="{StaticResource IconButton}" Click="AppendMicButton_Click" ToolTip="Record &amp; Append at Cursor">
+                            <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M12,19 v3" Stroke="#FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    <Path Data="M19,10 v2 a7,7 0 0 1 -14,0 v-2" Stroke="#FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    <Rectangle Canvas.Left="9" Canvas.Top="2" Width="6" Height="13" RadiusX="3" RadiusY="3" Stroke="#FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <!-- Status text & Segment Stats -->
+                        <Grid Grid.Column="1" Margin="10,0">
+                            <TextBlock x:Name="StatusLabel" Text="Ready" Foreground="#666666" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="SegmentStatsLabel" Text="" Foreground="#888888" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right" FontFamily="Consolas"/>
+                        </Grid>
+
+                        <!-- Back Button to start recording again -->
+                        <Button Grid.Column="2" Style="{StaticResource VercelButton}" Padding="8,4" Click="NewRecordingButton_Click" ToolTip="Start New Recording">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" Fill="#FFFFFF" Stretch="Uniform" Width="10" Height="10" Margin="0,1,4,0"/>
+                                <TextBlock Text="New" FontSize="11"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!-- Search Bar Panel (Ctrl+F) - hidden by default -->
+                    <Border x:Name="SearchBorder" Grid.Row="2" Background="#0A0A0A" BorderBrush="#222222" BorderThickness="1" CornerRadius="4" Margin="0,8,0,0" Padding="6" Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Path Data="M15.5,14h-.79l-.28-.27C15.41,12.59,16,11.11,16,9.5,16,5.91,13.09,3,9.5,3,5.91,3,3,5.91,3,9.5,3,13.09,5.91,16,9.5,16c1.61,0,3.09-.59,4.23-1.57l.27.28v.79l5,4.99L20.49,19l-4.99-5zm-6,0C7.01,14,5,11.99,5,9.5S7.01,5,9.5,5,14,7.01,14,9.5,11.99,14,9.5,14z"
+                                  Fill="#888888" Stretch="Uniform" Width="12" Height="12" Margin="4,0,8,0" VerticalAlignment="Center"/>
+
+                            <TextBox x:Name="SearchTermTextBox" Grid.Column="1" Background="#111111" Foreground="#FFFFFF" BorderBrush="#333333" BorderThickness="1" Padding="4,2" FontSize="12" CaretBrush="#FFFFFF" KeyDown="SearchTermTextBox_KeyDown" Tag="Search word..."/>
+
+                            <Button Grid.Column="2" Content="Find" Style="{StaticResource VercelButton}" Padding="8,2" Margin="6,0,0,0" FontSize="11" Click="FindNextButton_Click"/>
+                            <Button Grid.Column="3" Style="{StaticResource IconButton}" Width="24" Height="24" Margin="4,0,0,0" Click="CloseSearchButton_Click">
+                                <Path Data="M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z" 
+                                      Fill="#888888" Stretch="Uniform" Width="10" Height="10"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Screen 3: Settings Panel -->
+                <Grid x:Name="SettingsPanel" Visibility="Collapsed" Margin="20">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="API CONFIGURATION" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,12"/>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="API Endpoint URL" Foreground="#888888" FontSize="11" Margin="0,0,0,4"/>
+                            <TextBox x:Name="UrlTextBox" Style="{StaticResource VercelTextBox}" Padding="6" FontSize="12" Tag="https://api.openai.com/v1"/>
+                            
+                            <!-- Warning/Notice -->
+                            <Border Background="#1A0A0A" BorderBrush="#441111" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,8">
+                                <TextBlock Text="⚠️ Warning: Must use an OpenAI-compatible Whisper endpoint URL. (e.g., https://api.openai.com/v1 or local equivalent)" 
+                                           Foreground="#FF8888" FontSize="10" TextWrapping="Wrap"/>
+                            </Border>
+
+                            <TextBlock Text="API Key / Token" Foreground="#888888" FontSize="11" Margin="0,4,0,4"/>
+                            <TextBox x:Name="KeyTextBox" Style="{StaticResource VercelTextBox}" Padding="6" FontSize="12" Tag="sk-..."/>
+
+                            <TextBlock Text="Model Name" Foreground="#888888" FontSize="11" Margin="0,4,0,4"/>
+                            <TextBox x:Name="ModelTextBox" Style="{StaticResource VercelTextBox}" Padding="6" FontSize="12" Tag="whisper-large-v3-turbo"/>
+
+                            <TextBlock Text="Max Recording Duration (Seconds)" Foreground="#888888" FontSize="11" Margin="0,4,0,4"/>
+                            <TextBox x:Name="MaxDurationTextBox" Style="{StaticResource VercelTextBox}" Padding="6" FontSize="12" Tag="60"/>
+
+                            <TextBlock Text="API Cost Per Hour (USD)" Foreground="#888888" FontSize="11" Margin="0,4,0,4"/>
+                            <TextBox x:Name="CostTextBox" Style="{StaticResource VercelTextBox}" Padding="6" FontSize="12" Tag="0.04"/>
+
+                            <TextBlock Text="Display Currency Code (e.g., USD, IDR)" Foreground="#888888" FontSize="11" Margin="0,4,0,4"/>
+                            <TextBox x:Name="CurrencyTextBox" Style="{StaticResource VercelTextBox}" Padding="6" FontSize="12" Tag="IDR"/>
+
+                            <!-- Separator -->
+                            <Rectangle Height="1" Fill="#222222" Margin="0,12,0,8"/>
+
+                            <!-- General Settings -->
+                            <TextBlock Text="GENERAL" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,10"/>
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="LaunchOnStartupCheckBox" Grid.Column="0" 
+                                          Foreground="#AAAAAA" FontSize="11" VerticalAlignment="Center"
+                                          Content="Launch on startup"
+                                          Checked="LaunchOnStartup_Changed" Unchecked="LaunchOnStartup_Changed"/>
+                            </Grid>
+
+                            <TextBlock Text="Global Hotkey" Foreground="#888888" FontSize="11" Margin="0,0,0,4"/>
+                            <Border x:Name="HotkeyCaptureBorder" 
+                                    Background="#111111" BorderBrush="#333333" BorderThickness="1"
+                                    CornerRadius="4" Padding="8,6" Cursor="Hand"
+                                    MouseLeftButtonDown="HotkeyCapture_MouseLeftButtonDown">
+                                <TextBlock x:Name="HotkeyCaptureText" Text="Click to set..."
+                                           Foreground="#666666" FontSize="12" FontFamily="Consolas"
+                                           HorizontalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Grid Grid.Row="2" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Content="Back" Style="{StaticResource VercelButton}" Margin="0,0,6,0" Click="CloseSettingsButton_Click"/>
+                        <Button Grid.Column="1" Content="Save Settings" Style="{StaticResource VercelPrimaryButton}" Margin="6,0,0,0" Click="SaveSettingsButton_Click"/>
+                    </Grid>
+                </Grid>
+
+                <!-- Loading Overlay -->
+                <Grid x:Name="LoadingOverlay" Visibility="Collapsed" Background="#D8000000">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock x:Name="LoadingLabel" Text="Transcribing..." FontSize="16" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Please wait while Whisper API processes audio" FontSize="11" Foreground="#666666" Margin="0,6,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+
+            </Grid>
+
+            <!-- Global Stats Bar -->
+            <Border Grid.Row="2" Background="#0A0A0A" BorderBrush="#1F1F1F" BorderThickness="0,1,0,0" Padding="12,4" Height="24">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="PROCESSED: " FontSize="9" FontWeight="Bold" Foreground="#666666" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TotalDurationLabel" Text="0s" FontSize="9" FontFamily="Consolas" Foreground="#AAAAAA" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="EST. COST: " FontSize="9" FontWeight="Bold" Foreground="#666666" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TotalCostLabel" Text="$0.0000" FontSize="9" FontFamily="Consolas" Foreground="#00E676" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>
