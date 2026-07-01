@@ -304,7 +304,8 @@
             </Grid.RowDefinitions>
 
             <!-- Custom Title Bar -->
-            <Grid Grid.Row="0" Background="#0A0A0A" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <Border Grid.Row="0" CornerRadius="8,8,0,0">
+                <Grid Background="#0A0A0A" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -331,6 +332,7 @@
                     </Button>
                 </StackPanel>
             </Grid>
+            </Border>
 
             <!-- Main Content Area -->
             <Grid Grid.Row="1" Background="#000000">
