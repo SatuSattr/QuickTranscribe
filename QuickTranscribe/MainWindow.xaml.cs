@@ -29,6 +29,7 @@ namespace QuickTranscribe
         // State variables
         private AppState _currentState = AppState.Recording;
         private bool _isRecording = false;
+        private bool _isPaused = false;
         private bool _isAppendMode = false;
         private bool _shouldTranscribe = false;
         private bool _maxDurationReached = false;
@@ -147,7 +148,7 @@ namespace QuickTranscribe
             }
             if (Properties.Settings.Default.MaxDuration <= 0)
             {
-                Properties.Settings.Default.MaxDuration = 600; // Default is 10 minutes (600 seconds)
+                Properties.Settings.Default.MaxDuration = 600;
                 Properties.Settings.Default.Save();
             }
             if (Properties.Settings.Default.ApiCostPerHour <= 0)
@@ -241,7 +242,7 @@ namespace QuickTranscribe
             
             try
             {
-                var iconUri = new Uri("pack://application:,,,/mic.ico", UriKind.Absolute);
+                var iconUri = new Uri("pack://application:,,,/quicktranscribe.ico", UriKind.Absolute);
                 var streamInfo = System.Windows.Application.GetResourceStream(iconUri);
                 if (streamInfo != null)
                 {
@@ -454,6 +455,12 @@ namespace QuickTranscribe
             
             HideSearchPanel();
 
+            // Swap NotesButton / BackButton based on state
+            if (NotesButton != null)
+                NotesButton.Visibility = state == AppState.EditTranscript ? Visibility.Collapsed : Visibility.Visible;
+            if (BackButton != null)
+                BackButton.Visibility = state == AppState.EditTranscript ? Visibility.Visible : Visibility.Collapsed;
+
             switch (state)
             {
                 case AppState.Recording:
@@ -508,19 +515,17 @@ namespace QuickTranscribe
             {
                 StartRecordingButton.Visibility = Visibility.Collapsed;
                 RecordingControlsPanel.Visibility = Visibility.Visible;
-                if (SettingsButton != null)
-                {
-                    SettingsButton.Visibility = Visibility.Collapsed;
-                }
+                if (SettingsButton != null) SettingsButton.IsEnabled = false;
+                if (NotesButton != null) NotesButton.IsEnabled = false;
+                if (BackButton != null) BackButton.IsEnabled = false;
             }
             else
             {
                 StartRecordingButton.Visibility = Visibility.Visible;
                 RecordingControlsPanel.Visibility = Visibility.Collapsed;
-                if (SettingsButton != null)
-                {
-                    SettingsButton.Visibility = Visibility.Visible;
-                }
+                if (SettingsButton != null) SettingsButton.IsEnabled = true;
+                if (NotesButton != null) NotesButton.IsEnabled = true;
+                if (BackButton != null) BackButton.IsEnabled = true;
             }
         }
 
@@ -549,10 +554,10 @@ namespace QuickTranscribe
             }
 
             _isAppendMode = isAppendMode;
-            if (_isAppendMode)
-            {
-                TranscriptTextBox.IsReadOnly = true; // Block typing/editing during recording
-            }
+                if (_isAppendMode)
+                {
+                    AppendTimerLabel.Text = _recordingDuration.ToString(@"mm\:ss\.f");
+                }
             _tempWavFile = Path.Combine(Path.GetTempPath(), $"qt_temp_{Guid.NewGuid():N}.wav");
 
             try
@@ -581,7 +586,22 @@ namespace QuickTranscribe
                     AppendMicButton.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(50, 10, 10)); // Dark red indication
                     AppendMicButton.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(150, 30, 30));
                     AppendMicButton.BorderThickness = new Thickness(1);
+                    // Swap mic icon to checkmark (white)
+                    AppendMicButton.Content = new System.Windows.Shapes.Path
+                    {
+                        Data = System.Windows.Media.Geometry.Parse("M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41-1.41z"),
+                        Fill = System.Windows.Media.Brushes.White,
+                        Stretch = Stretch.Uniform,
+                        Width = 14,
+                        Height = 14
+                    };
+                    // Hide stats, show pause/cancel controls
+                    AppendStatsPanel.Visibility = Visibility.Collapsed;
+                    AppendRecordingControls.Visibility = Visibility.Visible;
                     StatusLabel.Text = "00:00.0"; // Start segment stopwatch at zero
+                    // Disable title bar buttons during append recording
+                    if (SettingsButton != null) SettingsButton.IsEnabled = false;
+                    if (BackButton != null) BackButton.IsEnabled = false;
                 }
                 else
                 {
@@ -603,6 +623,52 @@ namespace QuickTranscribe
             _shouldTranscribe = shouldTranscribe;
             _isRecording = false;
 
+            // If paused, mic is already stopped; just reset pause state
+            if (_isPaused)
+            {
+                _isPaused = false;
+                // Writer is still open — WaveIn_RecordingStopped won't be called,
+                // so we must flush/dispose the writer ourselves before transcribing
+                _waveWriter?.Dispose();
+                _waveWriter = null;
+                ResetVisualizer();
+
+                if (_isAppendMode)
+                {
+                    if (shouldTranscribe && !string.IsNullOrEmpty(_tempWavFile) && File.Exists(_tempWavFile))
+                    {
+                        string filePath = _tempWavFile;
+                        bool isAppend = _isAppendMode;
+                        Dispatcher.BeginInvoke(new Action(async () => await ProcessTranscriptionAsync(filePath, isAppend)));
+                    }
+                    else
+                    {
+                        if (!string.IsNullOrEmpty(_tempWavFile) && File.Exists(_tempWavFile))
+                            try { File.Delete(_tempWavFile); } catch { }
+                        ResetAppendButtonState();
+                        StatusLabel.Text = "";
+                    }
+                }
+                else
+                {
+                    ResetPauseButton();
+                    if (shouldTranscribe && !string.IsNullOrEmpty(_tempWavFile) && File.Exists(_tempWavFile))
+                    {
+                        string filePath = _tempWavFile;
+                        bool isAppend = _isAppendMode;
+                        Dispatcher.BeginInvoke(new Action(async () => await ProcessTranscriptionAsync(filePath, isAppend)));
+                    }
+                    else
+                    {
+                        if (!string.IsNullOrEmpty(_tempWavFile) && File.Exists(_tempWavFile))
+                            try { File.Delete(_tempWavFile); } catch { }
+                        TimerTextBlock.Text = "00:00.0";
+                        UpdateRecordingUI();
+                    }
+                }
+                return;
+            }
+
             _recordingTimer?.Stop();
             CompositionTarget.Rendering -= CompositionTarget_Rendering;
 
@@ -619,6 +685,20 @@ namespace QuickTranscribe
             {
                 UpdateRecordingUI();
             }
+        }
+
+        private void ResetPauseButton()
+        {
+            if (PauseRecordingButton == null) return;
+            var canvas = new Canvas { Width = 16, Height = 16 };
+            var bar1 = new System.Windows.Shapes.Rectangle { Width = 4, Height = 14, Fill = System.Windows.Media.Brushes.White, RadiusX = 1, RadiusY = 1 };
+            var bar2 = new System.Windows.Shapes.Rectangle { Width = 4, Height = 14, Fill = System.Windows.Media.Brushes.White, RadiusX = 1, RadiusY = 1 };
+            Canvas.SetLeft(bar1, 2); Canvas.SetTop(bar1, 1);
+            Canvas.SetLeft(bar2, 10); Canvas.SetTop(bar2, 1);
+            canvas.Children.Add(bar1);
+            canvas.Children.Add(bar2);
+            PauseRecordingButton.Content = canvas;
+            PauseRecordingButton.ToolTip = "Pause";
         }
 
         private void WaveIn_DataAvailable(object? sender, WaveInEventArgs e)
@@ -641,6 +721,16 @@ namespace QuickTranscribe
 
         private void WaveIn_RecordingStopped(object? sender, StoppedEventArgs e)
         {
+            // If we're pausing, just dispose the WaveIn device but keep the writer open
+            // so audio can be appended when recording resumes
+            if (_isPaused)
+            {
+                _waveIn?.Dispose();
+                _waveIn = null;
+                ResetVisualizer();
+                return;
+            }
+
             _waveWriter?.Dispose();
             _waveWriter = null;
             _waveIn?.Dispose();
@@ -694,7 +784,7 @@ namespace QuickTranscribe
                 _recordingDuration = TimeSpan.FromSeconds(maxSec);
                 if (_isAppendMode)
                 {
-                    StatusLabel.Text = _recordingDuration.ToString(@"mm\:ss\.f");
+                    AppendTimerLabel.Text = _recordingDuration.ToString(@"mm\:ss\.f");
                 }
                 else
                 {
@@ -716,7 +806,7 @@ namespace QuickTranscribe
             {
                 if (_isAppendMode)
                 {
-                    StatusLabel.Text = _recordingDuration.ToString(@"mm\:ss\.f");
+                    AppendTimerLabel.Text = _recordingDuration.ToString(@"mm\:ss\.f");
                 }
                 else
                 {
@@ -829,7 +919,40 @@ namespace QuickTranscribe
             AppendMicButton.Background = System.Windows.Media.Brushes.Transparent;
             AppendMicButton.BorderBrush = null;
             AppendMicButton.BorderThickness = new Thickness(0);
+            // Restore mic icon
+            var viewbox = new Viewbox { Width = 14, Height = 14, HorizontalAlignment = System.Windows.HorizontalAlignment.Center, VerticalAlignment = System.Windows.VerticalAlignment.Center };
+            var canvas = new Canvas { Width = 24, Height = 24 };
+            var p1 = new System.Windows.Shapes.Path { Data = System.Windows.Media.Geometry.Parse("M12,19 v3"), Stroke = System.Windows.Media.Brushes.White, StrokeThickness = 2 };
+            var p2 = new System.Windows.Shapes.Path { Data = System.Windows.Media.Geometry.Parse("M19,10 v2 a7,7 0 0 1 -14,0 v-2"), Stroke = System.Windows.Media.Brushes.White, StrokeThickness = 2 };
+            var rect = new System.Windows.Shapes.Rectangle { Width = 6, Height = 13, RadiusX = 3, RadiusY = 3, Stroke = System.Windows.Media.Brushes.White, StrokeThickness = 2, Fill = System.Windows.Media.Brushes.Transparent };
+            Canvas.SetLeft(rect, 9); Canvas.SetTop(rect, 2);
+            canvas.Children.Add(p1);
+            canvas.Children.Add(p2);
+            canvas.Children.Add(rect);
+            viewbox.Child = canvas;
+            AppendMicButton.Content = viewbox;
+            // Restore stats, hide recording controls
+            AppendStatsPanel.Visibility = Visibility.Visible;
+            AppendRecordingControls.Visibility = Visibility.Collapsed;
+            // Reset pause button state
+            ResetAppendPauseButton();
             TranscriptTextBox.IsReadOnly = false; // Restore editing capability
+            // Re-enable title bar buttons
+            if (SettingsButton != null) SettingsButton.IsEnabled = true;
+            if (BackButton != null) BackButton.IsEnabled = true;
+        }
+
+        private void ResetAppendPauseButton()
+        {
+            if (AppendPauseButton == null) return;
+            var c = new Canvas { Width = 12, Height = 12 };
+            var b1 = new System.Windows.Shapes.Rectangle { Width = 3, Height = 10, Fill = System.Windows.Media.Brushes.White, RadiusX = 1, RadiusY = 1 };
+            var b2 = new System.Windows.Shapes.Rectangle { Width = 3, Height = 10, Fill = System.Windows.Media.Brushes.White, RadiusX = 1, RadiusY = 1 };
+            Canvas.SetLeft(b1, 1); Canvas.SetTop(b1, 1);
+            Canvas.SetLeft(b2, 8); Canvas.SetTop(b2, 1);
+            c.Children.Add(b1); c.Children.Add(b2);
+            AppendPauseButton.Content = c;
+            AppendPauseButton.ToolTip = "Pause";
         }
 
         // --- Recording View Buttons ---
@@ -856,6 +979,63 @@ namespace QuickTranscribe
                 return;
             }
             StopRecording(false);
+        }
+
+        private void PauseRecordingButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_isPaused)
+            {
+                // Pause: stop mic + timer, keep writer open
+                _isPaused = true;
+                _recordingTimer?.Stop();
+                CompositionTarget.Rendering -= CompositionTarget_Rendering;
+                try { _waveIn?.StopRecording(); } catch { }
+
+                // Swap icon to Play (resume)
+                PauseRecordingButton.Content = new System.Windows.Shapes.Path
+                {
+                    Data = System.Windows.Media.Geometry.Parse("M8,5v14l11-7z"),
+                    Fill = System.Windows.Media.Brushes.White,
+                    Stretch = Stretch.Uniform,
+                    Width = 16,
+                    Height = 16
+                };
+                PauseRecordingButton.ToolTip = "Resume";
+            }
+            else
+            {
+                // Resume: create new WaveIn and append to same file/writer
+                _isPaused = false;
+                try
+                {
+                    _waveIn = new WaveInEvent();
+                    _waveIn.BufferMilliseconds = 25;
+                    _waveIn.WaveFormat = new WaveFormat(16000, 16, 1);
+                    _waveIn.DataAvailable += WaveIn_DataAvailable;
+                    _waveIn.RecordingStopped += WaveIn_RecordingStopped;
+                    _waveIn.StartRecording();
+
+                    _recordingTimer?.Start();
+                    CompositionTarget.Rendering += CompositionTarget_Rendering;
+                }
+                catch (Exception ex)
+                {
+                    CustomMessageBox.Show($"Failed to resume recording: {ex.Message}", "Recording Error");
+                    StopRecording(false);
+                    return;
+                }
+
+                // Swap icon back to Pause
+                var canvas = new Canvas { Width = 16, Height = 16 };
+                var bar1 = new System.Windows.Shapes.Rectangle { Width = 4, Height = 14, Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFF, 0xCC, 0x00)), RadiusX = 1, RadiusY = 1 };
+                var bar2 = new System.Windows.Shapes.Rectangle { Width = 4, Height = 14, Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFF, 0xCC, 0x00)), RadiusX = 1, RadiusY = 1 };
+                Canvas.SetLeft(bar1, 2); Canvas.SetTop(bar1, 1);
+                Canvas.SetLeft(bar2, 10); Canvas.SetTop(bar2, 1);
+                canvas.Children.Add(bar1);
+                canvas.Children.Add(bar2);
+                PauseRecordingButton.Content = canvas;
+                PauseRecordingButton.ToolTip = "Pause";
+            }
         }
 
         private async void FinishRecordingButton_Click(object sender, RoutedEventArgs e)
@@ -963,6 +1143,7 @@ namespace QuickTranscribe
                     Dispatcher.Invoke(() =>
                     {
                         TranscriptTextBox.Text = text.Trim();
+                        UpdateRecordingUI(); // Re-enable title bar buttons before switching state
                         SetAppState(AppState.EditTranscript);
                         StatusLabel.Text = "";
                         UpdateStatsDisplay();
@@ -1095,6 +1276,56 @@ namespace QuickTranscribe
             }
         }
 
+        private void AppendPauseButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_isPaused)
+            {
+                _isPaused = true;
+                _recordingTimer?.Stop();
+                CompositionTarget.Rendering -= CompositionTarget_Rendering;
+                try { _waveIn?.StopRecording(); } catch { }
+
+                // Swap to resume (play) icon - white
+                AppendPauseButton.Content = new System.Windows.Shapes.Path
+                {
+                    Data = System.Windows.Media.Geometry.Parse("M8,5v14l11-7z"),
+                    Fill = System.Windows.Media.Brushes.White,
+                    Stretch = Stretch.Uniform,
+                    Width = 12,
+                    Height = 12
+                };
+                AppendPauseButton.ToolTip = "Resume";
+            }
+            else
+            {
+                _isPaused = false;
+                try
+                {
+                    _waveIn = new WaveInEvent();
+                    _waveIn.BufferMilliseconds = 25;
+                    _waveIn.WaveFormat = new WaveFormat(16000, 16, 1);
+                    _waveIn.DataAvailable += WaveIn_DataAvailable;
+                    _waveIn.RecordingStopped += WaveIn_RecordingStopped;
+                    _waveIn.StartRecording();
+                    _recordingTimer?.Start();
+                    CompositionTarget.Rendering += CompositionTarget_Rendering;
+                }
+                catch (Exception ex)
+                {
+                    CustomMessageBox.Show($"Failed to resume recording: {ex.Message}", "Recording Error");
+                    StopRecording(false);
+                    return;
+                }
+
+                ResetAppendPauseButton();
+            }
+        }
+
+        private void AppendCancelButton_Click(object sender, RoutedEventArgs e)
+        {
+            StopRecording(false);
+        }
+
         private void NewRecordingButton_Click(object sender, RoutedEventArgs e)
         {
             // Clear current transcript and restart recording
@@ -1222,6 +1453,17 @@ namespace QuickTranscribe
         }
 
         // --- Settings Management ---
+        private void NotesButton_Click(object sender, RoutedEventArgs e)
+        {
+            SetAppState(AppState.EditTranscript);
+        }
+
+        private void BackButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isRecording) return;
+            SetAppState(AppState.Recording);
+        }
+
         private void SettingsButton_Click(object sender, RoutedEventArgs e)
         {
             if (_isRecording)

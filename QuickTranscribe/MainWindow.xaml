@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:QuickTranscribe"
         mc:Ignorable="d"
         Title="Quick Transcribe" 
-        Icon="mic.ico"
+        Icon="quicktranscribe.ico"
         Height="220" Width="280"
         WindowStyle="None" 
         AllowsTransparency="True" 
@@ -315,6 +315,16 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <!-- Notes/Transcript Button -->
+                    <Button x:Name="NotesButton" Style="{StaticResource IconButton}" Click="NotesButton_Click" ToolTip="Open Notes">
+                        <Path Data="M19,3H5C3.9,3,3,3.9,3,5v14c0,1.1,0.9,2,2,2h14c1.1,0,2-0.9,2-2V5C21,3.9,20.1,3,19,3z M17,11H7V9h10V11z M13,15H7v-2h6V15z"
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Stretch="Uniform" Width="14" Height="14"/>
+                    </Button>
+                    <!-- Back Button (shown on Notes/Transcript panel) -->
+                    <Button x:Name="BackButton" Style="{StaticResource IconButton}" Click="BackButton_Click" ToolTip="Back to Home" Visibility="Collapsed">
+                        <Path Data="M20,11H7.83l5.59-5.59L12,4l-8,8l8,8l1.41-1.41L7.83,13H20V11z"
+                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Stretch="Uniform" Width="14" Height="14"/>
+                    </Button>
                     <!-- Settings Button -->
                     <Button x:Name="SettingsButton" Style="{StaticResource IconButton}" Click="SettingsButton_Click" ToolTip="API Settings">
                         <Path Data="M19.14,12.94c.04-.3.06-.61.06-.94c0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24,0-.43.17-.47.41l-.36,2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47,0-.59.22L2.74,8.87c-.12.21-.08.47.12.61l2.03,1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03,1.58c-.18.14-.23.41-.12.61l1.92,3.32c.12.22.37.29.59.22l2.39-.96c.5.38,1.03.7,1.62.94l.36,2.54c.05.24.24.41.48.41h3.84c.24,0,.44-.17.47-.41l.36-2.54c.59-.24,1.13-.56,1.62-.94l2.39.96c.22.08.47,0,.59-.22l1.92-3.32c.12-.22.07-.47-.12-.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"
@@ -379,14 +389,23 @@
                             </Viewbox>
                         </Button>
 
-                        <!-- Recording Controls (Cancel & Done) -->
+                        <!-- Recording Controls (Cancel, Pause & Done) -->
                         <StackPanel x:Name="RecordingControlsPanel" Orientation="Horizontal" HorizontalAlignment="Center" Visibility="Collapsed">
                             <!-- Cancel Button (X) -->
                             <Button Style="{StaticResource RecordActionCircleButton}" Click="CancelRecordingButton_Click" ToolTip="Cancel (Esc)" Margin="0,0,12,0">
                                 <Path Data="M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z" 
                                       Fill="#FF4444" Stretch="Uniform" Width="16" Height="16"/>
                             </Button>
-                            
+
+                            <!-- Pause/Resume Button -->
+                            <Button x:Name="PauseRecordingButton" Style="{StaticResource RecordActionCircleButton}" Click="PauseRecordingButton_Click" ToolTip="Pause">
+                                <!-- Pause icon (two vertical bars) -->
+                                <Canvas Width="16" Height="16">
+                                    <Rectangle Canvas.Left="2" Canvas.Top="1" Width="4" Height="14" Fill="#FFCC00" RadiusX="1" RadiusY="1"/>
+                                    <Rectangle Canvas.Left="10" Canvas.Top="1" Width="4" Height="14" Fill="#FFCC00" RadiusX="1" RadiusY="1"/>
+                                </Canvas>
+                            </Button>
+
                             <!-- Done Button (Checkmark) -->
                             <Button Style="{StaticResource RecordActionCircleButton}" Click="FinishRecordingButton_Click" ToolTip="Transcribe (Enter)" Margin="12,0,0,0">
                                 <Path Data="M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41-1.41z" 
@@ -429,10 +448,27 @@
                             </Viewbox>
                         </Button>
 
-                        <!-- Status text & Segment Stats -->
+                        <!-- Status text & Segment Stats / Append Recording Controls -->
                         <Grid Grid.Column="1" Margin="10,0">
-                            <TextBlock x:Name="StatusLabel" Text="Ready" Foreground="#666666" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-                            <TextBlock x:Name="SegmentStatsLabel" Text="" Foreground="#888888" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right" FontFamily="Consolas"/>
+                            <!-- Stats panel (hidden while append-recording) -->
+                            <Grid x:Name="AppendStatsPanel">
+                                <TextBlock x:Name="StatusLabel" Text="Ready" Foreground="#666666" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="SegmentStatsLabel" Text="" Foreground="#888888" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right" FontFamily="Consolas"/>
+                            </Grid>
+                            <!-- Append recording controls: Timer + Pause + Cancel (shown while append-recording) -->
+                            <StackPanel x:Name="AppendRecordingControls" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" HorizontalAlignment="Left">
+                                <TextBlock x:Name="AppendTimerLabel" Text="00:00.0" FontSize="11" FontFamily="Consolas" Foreground="#FFFFFF" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <Button x:Name="AppendPauseButton" Style="{StaticResource IconButton}" Click="AppendPauseButton_Click" ToolTip="Pause" Margin="0,0,4,0">
+                                    <Canvas Width="12" Height="12">
+                                        <Rectangle Canvas.Left="1" Canvas.Top="1" Width="3" Height="10" Fill="#FFFFFF" RadiusX="1" RadiusY="1"/>
+                                        <Rectangle Canvas.Left="8" Canvas.Top="1" Width="3" Height="10" Fill="#FFFFFF" RadiusX="1" RadiusY="1"/>
+                                    </Canvas>
+                                </Button>
+                                <Button Style="{StaticResource IconButton}" Click="AppendCancelButton_Click" ToolTip="Cancel Recording">
+                                    <Path Data="M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z"
+                                          Fill="#FFFFFF" Stretch="Uniform" Width="12" Height="12"/>
+                                </Button>
+                            </StackPanel>
                         </Grid>
 
                         <!-- Back Button to start recording again -->
